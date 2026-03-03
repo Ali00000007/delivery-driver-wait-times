@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { useEffect, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { Alert, Button, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 type Restaurant = {
   id: string;
@@ -14,6 +14,7 @@ type Restaurant = {
 export default function Restaurants() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
 
   useEffect(() => {
     const fetchRestaurants = async () => {
@@ -22,15 +23,18 @@ export default function Restaurants() {
         .select("*")
         .order("name");
 
-      if (error) {
-      } else {
-        setRestaurants(data ?? []);
-      }
+      if (error) console.log("Error fetching restaurants:", error);
+      else setRestaurants(data ?? []);
       setLoading(false);
     };
 
     fetchRestaurants();
   }, []);
+
+  const handleCheckIn = async (restaurant: Restaurant) => {
+    Alert.alert("Check In", `You checked in at ${restaurant.name}!`);
+    
+  };
 
   if (loading) {
     return (
@@ -43,7 +47,7 @@ export default function Restaurants() {
   if (!loading && restaurants.length === 0) {
     return (
       <View style={styles.center}>
-        <Text>No restaurants found. Check your Supabase table!</Text>
+        <Text>No restaurants found.</Text>
       </View>
     );
   }
@@ -55,13 +59,31 @@ export default function Restaurants() {
         data={restaurants}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.name}>{item.name}</Text>
-            <Text style={styles.address}>{item.address}</Text>
-            {item.estimated_wait !== undefined && (
-              <Text style={styles.wait}>Wait: {item.estimated_wait} min</Text>
-            )}
-          </View>
+          <TouchableOpacity
+            onPress={() =>
+              setSelectedRestaurant(
+                selectedRestaurant?.id === item.id ? null : item
+              )
+            }
+          >
+            <View style={styles.card}>
+              <Text style={styles.name}>{item.name}</Text>
+              <Text style={styles.address}>{item.address}</Text>
+              {item.estimated_wait !== undefined && (
+                <Text style={styles.wait}>Wait: {item.estimated_wait} min</Text>
+              )}
+
+              {/* Show Check In button only if this restaurant is selected */}
+              {selectedRestaurant?.id === item.id && (
+                <View style={{ marginTop: 10 }}>
+                  <Button
+                    title="Check In"
+                    onPress={() => handleCheckIn(item)}
+                  />
+                </View>
+              )}
+            </View>
+          </TouchableOpacity>
         )}
       />
     </View>
