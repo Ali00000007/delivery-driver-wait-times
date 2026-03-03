@@ -18,12 +18,8 @@ const index = () => {
 
     return (
         <View style={{flex: 1, justifyContent: 'center', padding: 10,}}>
-            <Link href="/(auth)/sign-in" asChild>
-                <Button text="Sign In" />
-            </Link>
-
-            <Link href="/(auth)/sign-up" asChild>
-                <Button text="Sign-Up" />
+            <Link href="/(user)/dashboard" asChild>
+                <Button text="User" />
             </Link>
 
             <Button onPress={() => supabase.auth.signOut()} text="Sign out"/>
