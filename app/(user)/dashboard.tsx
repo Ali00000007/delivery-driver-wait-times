@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
+import { getServerBaseUrl } from "../../lib/api";
 import { useLocation } from "../../provider/locationProvider";
 
 interface Restaurant {
@@ -12,7 +13,7 @@ interface Restaurant {
   };
 }
   
-const SERVER_URL = "http://192.168.1.75:3000"; // Update with your server URL if needed
+const SERVER_URL = getServerBaseUrl();
 
 export default function Dashboard() {
   const { location } = useLocation();
@@ -151,6 +152,83 @@ out geom;`;
     }
   };
 
+  const handleRetry = async () => {
+    if (!location) return;
+    
+    setLoading(true);
+    setError(null);
+
+    try {
+      const { latitude, longitude } = location.coords;
+      
+      const latDelta = 0.009;
+      const lonDelta = 0.009;
+      
+      const south = latitude - latDelta;
+      const west = longitude - lonDelta;
+      const north = latitude + latDelta;
+      const east = longitude + lonDelta;
+
+      const query = `[out:json];
+(
+  node["amenity"="restaurant"](${south},${west},${north},${east});
+  way["amenity"="restaurant"](${south},${west},${north},${east});
+  relation["amenity"="restaurant"](${south},${west},${north},${east});
+);
+out geom;`;
+
+      const response = await fetch(`${SERVER_URL}/overpass`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      const restaurantList: Restaurant[] = (data.elements || [])
+        .map((element: any) => {
+          let lat, lon;
+
+          if (element.lat && element.lon) {
+            lat = element.lat;
+            lon = element.lon;
+          }
+          else if (element.geometry && element.geometry.length > 0) {
+            if (element.bounds) {
+              lat = (element.bounds.minlat + element.bounds.maxlat) / 2;
+              lon = (element.bounds.minlon + element.bounds.maxlon) / 2;
+            } else {
+              lat = element.geometry[0].lat;
+              lon = element.geometry[0].lon;
+            }
+          }
+
+          return lat && lon
+            ? {
+                id: element.id,
+                lat,
+                lon,
+                tags: element.tags || {},
+              }
+            : null;
+        })
+        .filter((element: any) => element !== null);
+
+      setRestaurants(restaurantList);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to fetch restaurants";
+      setError(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (!location) return <View style={{ flex: 1 }} />;
 
   return (
@@ -221,7 +299,20 @@ out geom;`;
             borderRadius: 5,
           }}
         >
-          <Text style={{ color: "#fff", fontSize: 12 }}>Error: {error}</Text>
+          <Text style={{ color: "#fff", fontSize: 12, marginBottom: 8 }}>Error: {error}</Text>
+          <TouchableOpacity
+            onPress={handleRetry}
+            style={{
+              backgroundColor: "#fff",
+              padding: 8,
+              borderRadius: 4,
+              alignItems: "center",
+            }}
+          >
+            <Text style={{ color: "#ff6b6b", fontWeight: "bold", fontSize: 12 }}>
+              Retry
+            </Text>
+          </TouchableOpacity>
         </View>
       )}
 
