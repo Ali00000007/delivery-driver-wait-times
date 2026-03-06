@@ -17,15 +17,57 @@ export default function AuthProvider({children}: PropsWithChildren) {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    // Create driver profile if it doesn't exist
+    const ensureDriverProfile = async (userId: string, userEmail: string | undefined) => {
+        try {
+            // Check if driver profile exists
+            const { data: driver, error } = await supabase
+                .from('drivers')
+                .select('*')
+                .eq('user_id', userId)
+                .single();
+
+            // If no driver profile exists, create one
+            if (error && error.code === 'PGRST116') {
+                console.log('Creating driver profile for user:', userId);
+                const { error: createError } = await supabase
+                    .from('drivers')
+                    .insert([{ user_id: userId, name: userEmail || 'Driver' }]);
+
+                if (createError) {
+                    console.error('Error creating driver profile:', createError);
+                } else {
+                    console.log('Driver profile created successfully');
+                }
+            } else if (driver) {
+                console.log('Driver profile already exists');
+            }
+        } catch (err) {
+            console.error('Error in ensureDriverProfile:', err);
+        }
+    };
+
     useEffect(() => {
         const fetchSession = async() => {
             const { data } = await supabase.auth.getSession();
             setSession(data.session);
+            
+            // Create driver profile if user is logged in
+            if (data.session?.user) {
+                await ensureDriverProfile(data.session.user.id, data.session.user.email);
+            }
+            
             setLoading(false);
         };
         fetchSession();
-        supabase.auth.onAuthStateChange((_event, session) => {
+        
+        supabase.auth.onAuthStateChange(async (_event, session) => {
             setSession(session);
+            
+            // Create driver profile when user signs in/up
+            if (session?.user) {
+                await ensureDriverProfile(session.user.id, session.user.email);
+            }
         });
     }, [])
 
