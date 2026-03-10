@@ -35,6 +35,7 @@ export default function DrawerLayout() {
     >
       <Drawer.Screen name="dashboard" options={{ title: "Dashboard" }} />
       <Drawer.Screen name="restaurants" options={{ title: "Restaurants" }} />
+      <Drawer.Screen name="current-restaurant" options={{ title: "Current Restaurant" }} />
     </Drawer>
   );
 }
