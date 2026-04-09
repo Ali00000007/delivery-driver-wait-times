@@ -1,9 +1,7 @@
-import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/provider/AuthProvider';
-import { Link, Redirect } from 'expo-router';
+import { Redirect } from 'expo-router';
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import Button from '../components/Button';
+import { ActivityIndicator } from 'react-native';
 
 const index = () => {
     const { session, loading } = useAuth();
@@ -16,15 +14,7 @@ const index = () => {
         return <Redirect href={'/sign-in'}/>
     }
 
-    return (
-        <View style={{flex: 1, justifyContent: 'center', padding: 10,}}>
-            <Link href="/(user)/dashboard" asChild>
-                <Button text="User" />
-            </Link>
-
-            <Button onPress={() => supabase.auth.signOut()} text="Sign out"/>
-        </View>
-    );
+    return <Redirect href="/(user)/dashboard" />;
 };
 
 export default index;
