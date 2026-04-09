@@ -1,5 +1,6 @@
 import { getServerBaseUrl } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { calculateWaitMinutes } from "@/lib/utils/waitTime";
 
 export type Restaurant = {
   id: number;
@@ -163,22 +164,6 @@ export const fetchRestaurantStats = async (
   }
 };
 
-const getWaitMinutes = (checkInTime: string, checkOutTime?: string | null): number | null => {
-  if (!checkOutTime) return null;
-
-  const inDate = new Date(checkInTime);
-  const outDate = new Date(checkOutTime);
-
-  if (Number.isNaN(inDate.getTime()) || Number.isNaN(outDate.getTime())) {
-    return null;
-  }
-
-  const diffMinutes = (outDate.getTime() - inDate.getTime()) / 60000;
-  if (diffMinutes <= 0) return null;
-
-  return diffMinutes;
-};
-
 /**
  * Fetch detailed analytics for one restaurant.
  * - Current waiting drivers and average wait (existing live stats)
@@ -231,7 +216,7 @@ export const fetchRestaurantDetailAnalytics = async (
       const inDate = new Date(checkIn.check_in_time);
       if (Number.isNaN(inDate.getTime())) continue;
 
-      const waitMinutes = getWaitMinutes(checkIn.check_in_time, checkIn.check_out_time);
+      const waitMinutes = calculateWaitMinutes(checkIn.check_in_time, checkIn.check_out_time);
       if (waitMinutes === null) continue;
 
       const hour = inDate.getHours();

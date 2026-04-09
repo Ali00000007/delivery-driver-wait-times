@@ -1,6 +1,6 @@
 import { useRestaurants } from "@/hooks/useRestaurants";
 import { useRef } from "react";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Platform, Text, TouchableOpacity, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import { useLocation } from "../../provider/locationProvider";
 
@@ -22,6 +22,54 @@ export default function Dashboard() {
 
   const handleRetry = async () => {
     await retry();
+  };
+
+  const openRestaurantDirections = async (restaurant: {
+    name: string;
+    latitude: number;
+    longitude: number;
+  }) => {
+    const destination = `${restaurant.latitude},${restaurant.longitude}`;
+    const origin = location
+      ? `${location.coords.latitude},${location.coords.longitude}`
+      : null;
+
+    const url =
+      Platform.OS === "ios"
+        ? `http://maps.apple.com/?${origin ? `saddr=${origin}&` : ""}daddr=${destination}&dirflg=d`
+        : `https://www.google.com/maps/dir/?api=1${origin ? `&origin=${origin}` : ""}&destination=${destination}&travelmode=driving`;
+
+    try {
+      const canOpen = await Linking.canOpenURL(url);
+      if (!canOpen) {
+        throw new Error("Unable to open maps app");
+      }
+
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert(
+        "Navigation unavailable",
+        `Unable to open directions for ${restaurant.name}.`
+      );
+    }
+  };
+
+  const handleRestaurantPinPress = (restaurant: {
+    name: string;
+    latitude: number;
+    longitude: number;
+  }) => {
+    Alert.alert(
+      restaurant.name,
+      "Do you want to open directions to this restaurant?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Navigate",
+          onPress: () => openRestaurantDirections(restaurant),
+        },
+      ]
+    );
   };
 
   if (!location) return <View style={{ flex: 1 }} />;
@@ -58,6 +106,7 @@ export default function Dashboard() {
             }}
             title={restaurant.name || "Restaurant"}
             pinColor="red"
+            onPress={() => handleRestaurantPinPress(restaurant)}
           />
         ))}
       </MapView>

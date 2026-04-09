@@ -1,1 +1,3 @@
-export { useColorScheme } from 'react-native';
+import { useColorScheme as useReactNativeColorScheme } from 'react-native';
+
+export const useColorScheme = () => useReactNativeColorScheme();
