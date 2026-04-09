@@ -36,7 +36,7 @@ const formatCheckInTime = (checkInTime: string) => {
 };
 
 export default function CurrentRestaurantScreen() {
-  const { currentCheckIn, checkOut, isLoading } = useDriverCheckIn([]);
+  const { currentCheckIn, checkOut, isLoading } = useDriverCheckIn();
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {

@@ -14,7 +14,6 @@ const AuthContext = createContext<AuthData>({
 
 export default function AuthProvider({children}: PropsWithChildren) {
     const [session, setSession] = useState<Session | null>(null);
-    const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // Create driver profile if it doesn't exist
@@ -61,7 +60,9 @@ export default function AuthProvider({children}: PropsWithChildren) {
         };
         fetchSession();
         
-        supabase.auth.onAuthStateChange(async (_event, session) => {
+        const {
+            data: { subscription },
+        } = supabase.auth.onAuthStateChange(async (_event, session) => {
             setSession(session);
             
             // Create driver profile when user signs in/up
@@ -69,6 +70,10 @@ export default function AuthProvider({children}: PropsWithChildren) {
                 await ensureDriverProfile(session.user.id, session.user.email);
             }
         });
+
+        return () => {
+            subscription.unsubscribe();
+        };
     }, [])
 
     return (

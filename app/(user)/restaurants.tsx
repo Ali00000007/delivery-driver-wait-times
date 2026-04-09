@@ -1,22 +1,24 @@
 import { CheckInBanner } from "@/components/restaurant/CheckInBanner";
 import { RestaurantCard } from "@/components/restaurant/RestaurantCard";
 import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  LocationLoadingState,
+    EmptyState,
+    ErrorState,
+    LoadingState,
+    LocationLoadingState,
 } from "@/components/restaurant/StateComponents";
 import { useDriverCheckIn } from "@/hooks/useDriverCheckIn";
 import { useRestaurants } from "@/hooks/useRestaurants";
 import { useLocation } from "@/provider/locationProvider";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
 
 export default function Restaurants() {
+  const router = useRouter();
   const { location } = useLocation();
-  const { restaurants, restaurantIds, loading, error, restaurantStats, retry } =
+  const { restaurants, loading, error, restaurantStats, retry } =
     useRestaurants();
-  const { driverId, currentCheckIn, checkIn, checkOut } = useDriverCheckIn(restaurantIds);
+  const { driverId, currentCheckIn, checkIn, checkOut } = useDriverCheckIn();
   const [selectedRestaurant, setSelectedRestaurant] = useState<number | null>(null);
 
   // Handle check-in with business logic
@@ -43,10 +45,10 @@ export default function Restaurants() {
               onPress: async () => {
                 try {
                   await checkOut();
-                  // Check in at new restaurant after slight delay
-                  setTimeout(() => handleCheckIn(restaurantId), 500);
+                  await checkIn(restaurant);
+                  Alert.alert("Success", `Checked in at ${restaurant.name}!`);
                 } catch (err) {
-                  Alert.alert("Error", "Failed to check out. Please try again.");
+                  Alert.alert("Error", "Failed to switch restaurants. Please try again.");
                 }
               },
             },
@@ -136,6 +138,12 @@ export default function Restaurants() {
               onPress={() =>
                 setSelectedRestaurant(isSelected ? null : item.id)
               }
+              onViewDetails={() => {
+                router.push({
+                  pathname: "/(user)/restaurant/[id]",
+                  params: { id: item.id.toString(), name: item.name },
+                });
+              }}
               onCheckIn={() => handleCheckIn(item.id)}
               onCheckOut={handleCheckOut}
             />

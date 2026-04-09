@@ -6,83 +6,154 @@ import {
 } from "@/lib/services/restaurantService";
 import { calculateDistance } from "@/lib/utils/distance";
 import { useLocation } from "@/provider/locationProvider";
-import { useEffect, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 interface LocationCoords {
   latitude: number;
   longitude: number;
 }
 
+interface RestaurantsStore {
+  restaurants: Restaurant[];
+  loading: boolean;
+  error: string | null;
+  restaurantStats: RestaurantStats;
+  lastFetchLocation: LocationCoords | null;
+}
+
+interface RestaurantsContextType {
+  restaurants: Restaurant[];
+  restaurantIds: number[];
+  loading: boolean;
+  error: string | null;
+  restaurantStats: RestaurantStats;
+  retry: () => Promise<void>;
+  setRestaurantStats: (nextStats: RestaurantStats) => void;
+}
+
+const FETCH_DISTANCE_THRESHOLD_KM = 0.5;
+
+const initialStore: RestaurantsStore = {
+  restaurants: [],
+  loading: false,
+  error: null,
+  restaurantStats: {},
+  lastFetchLocation: null,
+};
+
+const RestaurantsContext = createContext<RestaurantsContextType | null>(null);
+
+const shouldFetchForLocation = (
+  lastFetchLocation: LocationCoords | null,
+  latitude: number,
+  longitude: number
+) => {
+  if (!lastFetchLocation) return true;
+
+  const movedDistance = calculateDistance(
+    lastFetchLocation.latitude,
+    lastFetchLocation.longitude,
+    latitude,
+    longitude
+  );
+
+  return movedDistance >= FETCH_DISTANCE_THRESHOLD_KM;
+};
+
 /**
  * Hook to manage restaurant fetching and state based on user location
  */
-export const useRestaurants = () => {
+export const RestaurantsProvider = ({ children }: { children: React.ReactNode }) => {
   const { location } = useLocation();
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [restaurantStats, setRestaurantStats] = useState<RestaurantStats>({});
+  const [store, setStore] = useState<RestaurantsStore>(initialStore);
+  const fetchPromiseRef = useRef<Promise<void> | null>(null);
   const lastFetchLocationRef = useRef<LocationCoords | null>(null);
-  const restaurantIdsRef = useRef<number[]>([]);
 
-  const fetchAndProcessRestaurants = async (latitude: number, longitude: number) => {
-    setLoading(true);
-    setError(null);
+  const updateStore = useCallback((updates: Partial<RestaurantsStore>) => {
+    setStore((prev) => ({ ...prev, ...updates }));
+  }, []);
 
-    try {
-      // Fetch restaurants from Overpass API
-      const restaurantList = await fetchRestaurantsFromOverpass(latitude, longitude);
-      setRestaurants(restaurantList);
-
-      // Fetch stats for these restaurants
-      const ids = restaurantList.map((r) => r.id);
-      const stats = await fetchRestaurantStats(ids);
-      setRestaurantStats(stats);
-      restaurantIdsRef.current = ids;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to fetch restaurants";
-      setError(errorMessage);
-    } finally {
-      setLoading(false);
+  const fetchAndProcessRestaurants = useCallback(async (
+    latitude: number,
+    longitude: number,
+    forceRefresh = false
+  ) => {
+    if (!forceRefresh && !shouldFetchForLocation(lastFetchLocationRef.current, latitude, longitude)) {
+      return;
     }
-  };
+
+    if (fetchPromiseRef.current) {
+      return fetchPromiseRef.current;
+    }
+
+    updateStore({ loading: true, error: null });
+
+    const currentFetchPromise = (async () => {
+      try {
+        const restaurantList = await fetchRestaurantsFromOverpass(latitude, longitude);
+        const ids = restaurantList.map((restaurant) => restaurant.id);
+        const stats = await fetchRestaurantStats(ids);
+
+        updateStore({
+          restaurants: restaurantList,
+          restaurantStats: stats,
+          lastFetchLocation: { latitude, longitude },
+        });
+        lastFetchLocationRef.current = { latitude, longitude };
+      } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : "Failed to fetch restaurants";
+        updateStore({ error: errorMessage });
+      } finally {
+        updateStore({ loading: false });
+        fetchPromiseRef.current = null;
+      }
+    })();
+
+    fetchPromiseRef.current = currentFetchPromise;
+    return currentFetchPromise;
+  }, [updateStore]);
 
   // Trigger fetch when location changes (but only if moved more than 0.5 km)
   useEffect(() => {
     if (!location) return;
 
     const { latitude, longitude } = location.coords;
-
-    // Only fetch if location has moved more than 0.5 km
-    if (
-      lastFetchLocationRef.current &&
-      calculateDistance(
-        lastFetchLocationRef.current.latitude,
-        lastFetchLocationRef.current.longitude,
-        latitude,
-        longitude
-      ) < 0.5
-    ) {
-      return;
-    }
-
-    lastFetchLocationRef.current = { latitude, longitude };
     fetchAndProcessRestaurants(latitude, longitude);
-  }, [location]);
+  }, [location, fetchAndProcessRestaurants]);
 
-  const retry = async () => {
+  const retry = useCallback(async () => {
     if (!location) return;
     const { latitude, longitude } = location.coords;
-    await fetchAndProcessRestaurants(latitude, longitude);
-  };
+    await fetchAndProcessRestaurants(latitude, longitude, true);
+  }, [fetchAndProcessRestaurants, location]);
 
-  return {
-    restaurants,
-    restaurantIds: restaurantIdsRef.current,
-    loading,
-    error,
-    restaurantStats,
-    retry,
-    setRestaurantStats,
-  };
+  const setRestaurantStats = useCallback((nextStats: RestaurantStats) => {
+    updateStore({ restaurantStats: nextStats });
+  }, [updateStore]);
+
+  const value = useMemo<RestaurantsContextType>(() => {
+    const restaurantIds = store.restaurants.map((restaurant) => restaurant.id);
+
+    return {
+      restaurants: store.restaurants,
+      restaurantIds,
+      loading: store.loading,
+      error: store.error,
+      restaurantStats: store.restaurantStats,
+      retry,
+      setRestaurantStats,
+    };
+  }, [retry, setRestaurantStats, store]);
+
+  return React.createElement(RestaurantsContext.Provider, { value }, children);
+};
+
+export const useRestaurants = () => {
+  const context = useContext(RestaurantsContext);
+
+  if (!context) {
+    throw new Error("useRestaurants must be used within RestaurantsProvider");
+  }
+
+  return context;
 };

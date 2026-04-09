@@ -1,13 +1,16 @@
 import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/provider/AuthProvider";
-import { DrawerContentScrollView, DrawerItem, DrawerItemList } from "@react-navigation/drawer";
+import {
+    DrawerContentComponentProps,
+    DrawerContentScrollView,
+    DrawerItem,
+    DrawerItemList,
+} from "@react-navigation/drawer";
 import { useRouter } from "expo-router";
 import { Drawer } from "expo-router/drawer";
 import { View } from "react-native";
 
-function CustomDrawerContent(props: any) {
+function CustomDrawerContent(props: DrawerContentComponentProps) {
   const router = useRouter();
-  const { session } = useAuth();
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -36,6 +39,13 @@ export default function DrawerLayout() {
       <Drawer.Screen name="dashboard" options={{ title: "Dashboard" }} />
       <Drawer.Screen name="restaurants" options={{ title: "Restaurants" }} />
       <Drawer.Screen name="current-restaurant" options={{ title: "Current Restaurant" }} />
+      <Drawer.Screen
+        name="restaurant/[id]"
+        options={{
+          title: "Restaurant Details",
+          drawerItemStyle: { display: "none" },
+        }}
+      />
     </Drawer>
   );
 }

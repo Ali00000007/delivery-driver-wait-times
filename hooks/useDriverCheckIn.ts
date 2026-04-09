@@ -6,11 +6,10 @@ import {
 import {
     checkOut as checkOutAPI,
     createCheckIn as createCheckInAPI,
-    fetchRestaurantStats,
     type Restaurant,
 } from "@/lib/services/restaurantService";
 import { supabase } from "@/lib/supabase";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 interface UseDriverCheckInReturn {
   driverId: string | null;
@@ -24,11 +23,10 @@ interface UseDriverCheckInReturn {
 /**
  * Hook to manage driver check-in state and operations
  */
-export const useDriverCheckIn = (restaurantIds: number[]): UseDriverCheckInReturn => {
+export const useDriverCheckIn = (): UseDriverCheckInReturn => {
   const [driverId, setDriverId] = useState<string | null>(null);
   const [currentCheckIn, setCurrentCheckIn] = useState<CheckIn | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const driverIdRef = useRef<string | null>(null);
 
   // Initialize driver on mount
   useEffect(() => {
@@ -37,7 +35,6 @@ export const useDriverCheckIn = (restaurantIds: number[]): UseDriverCheckInRetur
       try {
         const dId = await fetchDriverId();
         setDriverId(dId);
-        driverIdRef.current = dId;
         if (dId) {
           const checkIn = await fetchCurrentCheckIn(dId);
           setCurrentCheckIn(checkIn);
@@ -54,10 +51,6 @@ export const useDriverCheckIn = (restaurantIds: number[]): UseDriverCheckInRetur
     if (!driverId) return;
 
     const refreshStats = async () => {
-      if (restaurantIds.length > 0) {
-        await fetchRestaurantStats(restaurantIds);
-      }
-
       const checkIn = await fetchCurrentCheckIn(driverId);
       setCurrentCheckIn(checkIn);
     };
@@ -84,7 +77,7 @@ export const useDriverCheckIn = (restaurantIds: number[]): UseDriverCheckInRetur
       clearInterval(pollId);
       supabase.removeChannel(channel);
     };
-  }, [driverId, restaurantIds]);
+  }, [driverId]);
 
   const checkIn = async (restaurant: Restaurant) => {
     if (!driverId) {
@@ -95,9 +88,6 @@ export const useDriverCheckIn = (restaurantIds: number[]): UseDriverCheckInRetur
     try {
       const checkInData = await createCheckInAPI(driverId, restaurant);
       setCurrentCheckIn(checkInData);
-      
-      // Refresh stats
-      await fetchRestaurantStats(restaurantIds);
     } finally {
       setIsLoading(false);
     }
@@ -110,9 +100,6 @@ export const useDriverCheckIn = (restaurantIds: number[]): UseDriverCheckInRetur
     try {
       await checkOutAPI(currentCheckIn.id);
       setCurrentCheckIn(null);
-      
-      // Refresh stats
-      await fetchRestaurantStats(restaurantIds);
     } finally {
       setIsLoading(false);
     }

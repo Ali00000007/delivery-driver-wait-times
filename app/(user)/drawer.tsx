@@ -1,13 +1,16 @@
 import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/provider/AuthProvider";
-import { DrawerContentScrollView, DrawerItem, DrawerItemList } from "@react-navigation/drawer";
+import {
+    DrawerContentComponentProps,
+    DrawerContentScrollView,
+    DrawerItem,
+    DrawerItemList,
+} from "@react-navigation/drawer";
 import { useRouter } from "expo-router";
 import { Drawer } from "expo-router/drawer";
 import { View } from "react-native";
 
-function CustomDrawerContent(props: any) {
+function CustomDrawerContent(props: DrawerContentComponentProps) {
   const router = useRouter();
-  const { session } = useAuth();
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();

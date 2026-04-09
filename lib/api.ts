@@ -1,15 +1,28 @@
 import Constants from "expo-constants";
 
+type ExpoConstantsFallback = {
+  manifest2?: {
+    extra?: {
+      expoGo?: {
+        debuggerHost?: string;
+      };
+    };
+  };
+  manifest?: {
+    debuggerHost?: string;
+  };
+};
+
 export function getServerBaseUrl(): string {
   if (process.env.EXPO_PUBLIC_SERVER_URL) {
     return process.env.EXPO_PUBLIC_SERVER_URL;
   }
 
-  const constantsAny = Constants as any;
+  const constantsFallback = Constants as unknown as ExpoConstantsFallback;
   const hostUri: string | undefined =
     Constants.expoConfig?.hostUri ||
-    constantsAny?.manifest2?.extra?.expoGo?.debuggerHost ||
-    constantsAny?.manifest?.debuggerHost;
+    constantsFallback?.manifest2?.extra?.expoGo?.debuggerHost ||
+    constantsFallback?.manifest?.debuggerHost;
 
   if (hostUri) {
     const host = hostUri.split(":")[0];

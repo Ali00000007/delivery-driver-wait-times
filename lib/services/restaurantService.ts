@@ -19,6 +19,21 @@ export type RestaurantStats = {
   };
 };
 
+export type HourlyWaitStat = {
+  hour: number;
+  avgWaitMinutes: number;
+  sampleSize: number;
+};
+
+export type RestaurantDetailAnalytics = {
+  waitingCount: number;
+  avgWaitMinutes: number;
+  hourlyWaitByHour: HourlyWaitStat[];
+  currentHourHistoricalAverage: number;
+  currentHourSampleSize: number;
+  currentHourHistoricalBasis: "sameWeekday" | "sameHourAnyDay" | "overallRestaurant" | "none";
+};
+
 const SERVER_URL = getServerBaseUrl();
 
 /**
@@ -145,6 +160,148 @@ export const fetchRestaurantStats = async (
   } catch (err) {
     console.error("Error fetching restaurant stats:", err);
     return {};
+  }
+};
+
+const getWaitMinutes = (checkInTime: string, checkOutTime?: string | null): number | null => {
+  if (!checkOutTime) return null;
+
+  const inDate = new Date(checkInTime);
+  const outDate = new Date(checkOutTime);
+
+  if (Number.isNaN(inDate.getTime()) || Number.isNaN(outDate.getTime())) {
+    return null;
+  }
+
+  const diffMinutes = (outDate.getTime() - inDate.getTime()) / 60000;
+  if (diffMinutes <= 0) return null;
+
+  return diffMinutes;
+};
+
+/**
+ * Fetch detailed analytics for one restaurant.
+ * - Current waiting drivers and average wait (existing live stats)
+ * - Hourly average wait profile across the day (all historical completed check-ins)
+ * - Current hour average wait for the same weekday based on previous data
+ */
+export const fetchRestaurantDetailAnalytics = async (
+  restaurantId: number
+): Promise<RestaurantDetailAnalytics> => {
+  try {
+    const [{ data: waiting }, { data: avg }, { data: checkIns, error: checkInsError }] = await Promise.all([
+      supabase
+        .from("restaurant_waiting_stats")
+        .select("waiting_count")
+        .eq("restaurant_id", restaurantId)
+        .maybeSingle(),
+      supabase
+        .from("restaurant_avg_wait_times")
+        .select("avg_wait_minutes")
+        .eq("restaurant_id", restaurantId)
+        .maybeSingle(),
+      supabase
+        .from("check_ins")
+        .select("check_in_time, check_out_time")
+        .eq("restaurant_id", restaurantId)
+        .eq("status", "completed")
+        .not("check_out_time", "is", null)
+        .order("check_in_time", { ascending: false })
+        .limit(1000),
+    ]);
+
+    if (checkInsError) {
+      throw checkInsError;
+    }
+
+    const now = new Date();
+    const currentHour = now.getHours();
+    const currentWeekday = now.getDay();
+    const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+
+    const hourlyTotals = Array.from({ length: 24 }, () => 0);
+    const hourlyCounts = Array.from({ length: 24 }, () => 0);
+
+    let currentHourSameWeekdayTotal = 0;
+    let currentHourSameWeekdayCount = 0;
+    let currentHourAnyDayTotal = 0;
+    let currentHourAnyDayCount = 0;
+
+    for (const checkIn of checkIns || []) {
+      const inDate = new Date(checkIn.check_in_time);
+      if (Number.isNaN(inDate.getTime())) continue;
+
+      const waitMinutes = getWaitMinutes(checkIn.check_in_time, checkIn.check_out_time);
+      if (waitMinutes === null) continue;
+
+      const hour = inDate.getHours();
+      hourlyTotals[hour] += waitMinutes;
+      hourlyCounts[hour] += 1;
+
+      const checkInDayKey = `${inDate.getFullYear()}-${inDate.getMonth()}-${inDate.getDate()}`;
+      const isPreviousDay = checkInDayKey !== todayKey;
+      if (!isPreviousDay) continue;
+
+      if (hour === currentHour) {
+        currentHourAnyDayTotal += waitMinutes;
+        currentHourAnyDayCount += 1;
+      }
+
+      if (hour === currentHour && inDate.getDay() === currentWeekday) {
+        currentHourSameWeekdayTotal += waitMinutes;
+        currentHourSameWeekdayCount += 1;
+      }
+    }
+
+    const hourlyWaitByHour: HourlyWaitStat[] = Array.from({ length: 24 }, (_, hour) => {
+      const sampleSize = hourlyCounts[hour];
+      return {
+        hour,
+        sampleSize,
+        avgWaitMinutes: sampleSize > 0 ? hourlyTotals[hour] / sampleSize : 0,
+      };
+    });
+
+    let currentHourHistoricalAverage = 0;
+    let currentHourSampleSize = 0;
+    let currentHourHistoricalBasis: RestaurantDetailAnalytics["currentHourHistoricalBasis"] = "none";
+
+    if (currentHourSameWeekdayCount > 0) {
+      currentHourHistoricalAverage = currentHourSameWeekdayTotal / currentHourSameWeekdayCount;
+      currentHourSampleSize = currentHourSameWeekdayCount;
+      currentHourHistoricalBasis = "sameWeekday";
+    } else if (currentHourAnyDayCount > 0) {
+      currentHourHistoricalAverage = currentHourAnyDayTotal / currentHourAnyDayCount;
+      currentHourSampleSize = currentHourAnyDayCount;
+      currentHourHistoricalBasis = "sameHourAnyDay";
+    } else if ((avg?.avg_wait_minutes || 0) > 0) {
+      currentHourHistoricalAverage = avg?.avg_wait_minutes || 0;
+      currentHourSampleSize = hourlyCounts.reduce((sum, count) => sum + count, 0);
+      currentHourHistoricalBasis = "overallRestaurant";
+    }
+
+    return {
+      waitingCount: waiting?.waiting_count || 0,
+      avgWaitMinutes: avg?.avg_wait_minutes || 0,
+      hourlyWaitByHour,
+      currentHourHistoricalAverage,
+      currentHourSampleSize,
+      currentHourHistoricalBasis,
+    };
+  } catch (err) {
+    console.error("Error fetching restaurant detail analytics:", err);
+    return {
+      waitingCount: 0,
+      avgWaitMinutes: 0,
+      hourlyWaitByHour: Array.from({ length: 24 }, (_, hour) => ({
+        hour,
+        avgWaitMinutes: 0,
+        sampleSize: 0,
+      })),
+      currentHourHistoricalAverage: 0,
+      currentHourSampleSize: 0,
+      currentHourHistoricalBasis: "none",
+    };
   }
 };
 

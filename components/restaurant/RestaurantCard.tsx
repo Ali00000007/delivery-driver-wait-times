@@ -8,6 +8,7 @@ interface RestaurantCardProps {
   isCheckedIn: boolean;
   stats?: { waitingCount: number; avgWaitMinutes: number };
   onPress: () => void;
+  onViewDetails: () => void;
   onCheckIn: () => void;
   onCheckOut: () => void;
 }
@@ -18,6 +19,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
   isCheckedIn,
   stats,
   onPress,
+  onViewDetails,
   onCheckIn,
   onCheckOut,
 }) => {
@@ -58,6 +60,10 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
               onPress={handleActionPress}
               color={isCheckedIn ? "#ff6b6b" : "#007AFF"}
             />
+
+            <View style={styles.detailsButtonWrap}>
+              <Button title="View Details" onPress={onViewDetails} color="#0D47A1" />
+            </View>
           </View>
         )}
       </View>
@@ -95,5 +101,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#333",
     fontWeight: "500",
+  },
+  detailsButtonWrap: {
+    marginTop: 8,
   },
 });

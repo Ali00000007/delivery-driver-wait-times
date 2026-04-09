@@ -3,23 +3,21 @@ import * as SecureStore from 'expo-secure-store';
 import 'react-native-url-polyfill/auto';
 
 const ExpoSecureStoreAdapter = {
-  getItem: (key: string) => {
-    return SecureStore.getItemAsync(key);
-  },
-  setItem: (key: string, value: string) => {
-    SecureStore.setItemAsync(key, value);
-  },
-  removeItem: (key: string) => {
-    SecureStore.deleteItemAsync(key);
-  },
+  getItem: (key: string): Promise<string | null> => SecureStore.getItemAsync(key),
+  setItem: (key: string, value: string): Promise<void> => SecureStore.setItemAsync(key, value),
+  removeItem: (key: string): Promise<void> => SecureStore.deleteItemAsync(key),
 };
 
-const supabaseUrl = 'https://lnbpfjqskxbahtpebulj.supabase.co';
-const supabaseAnonKey = 'sb_publishable_2bfTdn1BzoqXbIK-a8zynQ_Pi-mz_Lr';
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Missing Supabase environment variables. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.');
+}
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: ExpoSecureStoreAdapter as any,
+    storage: ExpoSecureStoreAdapter,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
