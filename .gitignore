@@ -41,3 +41,7 @@ yarn-error.*
 /android
 
 testlog.txt
+
+coverage_run.log
+
+coverage.log
