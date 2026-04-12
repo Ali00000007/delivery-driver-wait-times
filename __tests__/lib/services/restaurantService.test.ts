@@ -18,7 +18,7 @@ import {
 } from '@/lib/services/restaurantService';
 import { supabase } from '@/lib/supabase';
 
-const mockedSupabase = supabase as unknown as { from: jest.Mock };
+const mockedSupabase = supabase as unknown as { from: jest.Mock<(table: string) => any> };
 
 const createQueryBuilder = (responses: {
   in?: unknown;
@@ -50,7 +50,7 @@ describe('restaurantService', () => {
   });
 
   it('fetches and parses restaurants from the overpass server', async () => {
-    const fetchMock = jest.spyOn(global, 'fetch' as never).mockResolvedValue({
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => ({
         elements: [
@@ -115,7 +115,7 @@ describe('restaurantService', () => {
   });
 
   it('throws when the overpass server responds with an error', async () => {
-    jest.spyOn(global, 'fetch' as never).mockResolvedValue({
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: false,
       status: 503,
     } as Response);

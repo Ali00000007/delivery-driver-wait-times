@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1775763724962" clover="3.2.0">
-  <project timestamp="1775763724963" name="All files">
+<coverage generated="1776026503824" clover="3.2.0">
+  <project timestamp="1776026503824" name="All files">
     <metrics statements="316" coveredstatements="308" conditionals="159" coveredconditionals="133" methods="69" coveredmethods="65" elements="544" coveredelements="506" complexity="0" loc="316" ncloc="316" packages="8" files="17" classes="17"/>
     <package name="app.(auth)">
       <metrics statements="22" coveredstatements="22" conditionals="6" coveredconditionals="6" methods="4" coveredmethods="4"/>

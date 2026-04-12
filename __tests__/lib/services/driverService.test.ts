@@ -12,8 +12,8 @@ import { getDriverId, loadCurrentCheckIn } from '@/lib/services/driverService';
 import { supabase } from '@/lib/supabase';
 
 const mockedSupabase = supabase as unknown as {
-  auth: { getUser: jest.Mock };
-  from: jest.Mock;
+  auth: { getUser: jest.Mock<() => Promise<{ data: { user: { id: string } | null } | null; error: unknown }>> };
+  from: jest.Mock<(table: string) => any>;
 };
 
 const createQueryBuilder = (response: unknown) => {
@@ -63,7 +63,10 @@ describe('driverService', () => {
     mockedSupabase.from.mockReturnValue({
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      single: jest.fn().mockResolvedValue({ data: null, error: new Error('boom') }),
+      single: jest.fn<() => Promise<{ data: null; error: Error }>>().mockResolvedValue({
+        data: null,
+        error: new Error('boom'),
+      }),
     });
 
     await expect(getDriverId()).resolves.toBeNull();
