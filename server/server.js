@@ -4,6 +4,7 @@ const cors = require('cors');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const OVERPASS_USER_AGENT = process.env.OVERPASS_USER_AGENT || 'DeliveryApp/1.0 (development)';
 
 app.use(cors());
 app.use(express.json());
@@ -29,6 +30,7 @@ async function tryOverpassRequest(query, serverIndex = 0) {
       body: query,
       headers: {
         'Content-Type': 'text/plain',
+        'User-Agent': OVERPASS_USER_AGENT,
       },
     });
 
