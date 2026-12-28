@@ -4,10 +4,10 @@ import React from 'react';
 import { CheckInBanner } from '../CheckInBanner';
 
 describe('CheckInBanner', () => {
-  it('shows the active check-in and allows check out', () => {
+  it('shows the active check-in and allows check out', async () => {
     const onCheckOut = jest.fn();
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <CheckInBanner
         checkIn={{
           id: 'checkin-1',
@@ -25,7 +25,7 @@ describe('CheckInBanner', () => {
 
     expect(getByText('✓ Checked in at Noodle House')).toBeTruthy();
 
-    fireEvent.press(getByText('Check Out'));
+    await fireEvent.press(getByText('Check Out'));
     expect(onCheckOut).toHaveBeenCalled();
   });
 });

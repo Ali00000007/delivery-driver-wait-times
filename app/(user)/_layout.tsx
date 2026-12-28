@@ -1,12 +1,12 @@
 import { supabase } from "@/lib/supabase";
+import { useRouter } from "expo-router";
 import {
-    DrawerContentComponentProps,
+    Drawer,
     DrawerContentScrollView,
     DrawerItem,
     DrawerItemList,
-} from "@react-navigation/drawer";
-import { useRouter } from "expo-router";
-import { Drawer } from "expo-router/drawer";
+    type DrawerContentComponentProps,
+} from "expo-router/drawer";
 import { View } from "react-native";
 
 function CustomDrawerContent(props: DrawerContentComponentProps) {

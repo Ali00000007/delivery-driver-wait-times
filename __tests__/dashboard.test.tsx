@@ -67,31 +67,31 @@ describe('Dashboard', () => {
     mockError = null;
   });
 
-  it('renders nothing until location is available', () => {
+  it('renders nothing until location is available', async () => {
     mockLocation = null;
 
-    const { toJSON } = render(<Dashboard />);
+    const { toJSON } = await render(<Dashboard />);
 
     expect(toJSON()).not.toBeNull();
     expect(toJSON()).toMatchObject({ props: { style: { flex: 1 } } });
   });
 
-  it('shows loading and error overlays when the restaurant hook is busy or fails', () => {
+  it('shows loading and error overlays when the restaurant hook is busy or fails', async () => {
     mockLoading = true;
     mockError = 'Server offline';
 
-    const { getByText } = render(<Dashboard />);
+    const { getByText } = await render(<Dashboard />);
 
     expect(getByText('Loading restaurants...')).toBeTruthy();
     expect(getByText('Error: Server offline')).toBeTruthy();
   });
 
-  it('re-centers the map and opens the navigation prompt for a pin', () => {
+  it('re-centers the map and opens the navigation prompt for a pin', async () => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
 
-    const { getByLabelText, getByText } = render(<Dashboard />);
+    const { getByLabelText, getByText } = await render(<Dashboard />);
 
-    fireEvent.press(getByText('⊙'));
+    await fireEvent.press(getByText('⊙'));
     expect(mockAnimateToRegion).toHaveBeenCalledWith(
       {
         latitude: 51.5,
@@ -102,7 +102,7 @@ describe('Dashboard', () => {
       500
     );
 
-    fireEvent.press(getByLabelText('Ramen House'));
+    await fireEvent.press(getByLabelText('Ramen House'));
 
     expect(alertSpy).toHaveBeenCalledWith(
       'Ramen House',
@@ -121,9 +121,9 @@ describe('Dashboard', () => {
     const canOpenSpy = jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(true);
     const openUrlSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 
-    const { getByLabelText } = render(<Dashboard />);
+    const { getByLabelText } = await render(<Dashboard />);
 
-    fireEvent.press(getByLabelText('Ramen House'));
+    await fireEvent.press(getByLabelText('Ramen House'));
 
     const buttons = alertSpy.mock.calls[0][2] as Array<{ text: string; onPress?: () => unknown }>;
     await buttons[1].onPress?.();
@@ -141,9 +141,9 @@ describe('Dashboard', () => {
     jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(false);
     const openUrlSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 
-    const { getByLabelText } = render(<Dashboard />);
+    const { getByLabelText } = await render(<Dashboard />);
 
-    fireEvent.press(getByLabelText('Ramen House'));
+    await fireEvent.press(getByLabelText('Ramen House'));
 
     const buttons = alertSpy.mock.calls[0][2] as Array<{ text: string; onPress?: () => unknown }>;
     await buttons[1].onPress?.();

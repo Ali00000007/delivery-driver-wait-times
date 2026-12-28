@@ -12,13 +12,13 @@ describe('RestaurantCard', () => {
     cuisine: 'ramen',
   };
 
-  it('shows actions when selected and toggles the check-in state label', () => {
+  it('shows actions when selected and toggles the check-in state label', async () => {
     const onPress = jest.fn();
     const onViewDetails = jest.fn();
     const onCheckIn = jest.fn();
     const onCheckOut = jest.fn();
 
-    const { getByText, rerender } = render(
+    const { getByText, rerender } = await render(
       <RestaurantCard
         restaurant={restaurant}
         isSelected={true}
@@ -34,10 +34,10 @@ describe('RestaurantCard', () => {
     expect(getByText('Check In')).toBeTruthy();
     expect(getByText('View Details')).toBeTruthy();
 
-    fireEvent.press(getByText('Check In'));
+    await fireEvent.press(getByText('Check In'));
     expect(onCheckIn).toHaveBeenCalled();
 
-    rerender(
+    await rerender(
       <RestaurantCard
         restaurant={restaurant}
         isSelected={true}

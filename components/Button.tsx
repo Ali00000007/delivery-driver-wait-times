@@ -1,19 +1,15 @@
-import { forwardRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ComponentPropsWithRef } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import Colors from '../constants/Colors';
 
 type ButtonProps = {
   text: string;
-} & React.ComponentPropsWithoutRef<typeof Pressable>;
+} & ComponentPropsWithRef<typeof Pressable>;
 
-const Button = forwardRef<View | null, ButtonProps>(
-  ({ text, ...pressableProps }, ref) => {
-    return (
-      <Pressable ref={ref} {...pressableProps} style={styles.container}>
-        <Text style={styles.text}>{text}</Text>
-      </Pressable>
-    );
-  }
+const Button = ({ text, ...pressableProps }: ButtonProps) => (
+  <Pressable {...pressableProps} style={styles.container}>
+    <Text style={styles.text}>{text}</Text>
+  </Pressable>
 );
 
 const styles = StyleSheet.create({

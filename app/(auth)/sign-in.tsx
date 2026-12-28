@@ -41,6 +41,7 @@ const SignInScreen = () => {
         placeholder=""
         style={styles.input}
         secureTextEntry
+        accessibilityLabel="Password"
       />
 
       <Button onPress={signInWithEmail} disabled={loading} text="Sign in" />

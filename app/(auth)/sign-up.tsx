@@ -42,6 +42,7 @@ const SignUpScreen = () => {
         placeholder=""
         style={styles.input}
         secureTextEntry
+        accessibilityLabel="Password"
       />
 
       <Button onPress={signUpWithEmail} disabled={loading} text={loading ? "Creating account..." : "Create account"} />

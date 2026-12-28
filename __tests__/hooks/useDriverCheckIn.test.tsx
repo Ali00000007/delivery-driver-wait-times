@@ -49,7 +49,7 @@ describe('useDriverCheckIn', () => {
     mockCreateCheckIn.mockResolvedValue(currentCheckIn);
     mockCheckOut.mockResolvedValue(undefined);
 
-    const { result } = renderHook(() => useDriverCheckIn());
+    const { result } = await renderHook(() => useDriverCheckIn());
 
     await waitFor(() => expect(mockGetDriverId).toHaveBeenCalled());
     await act(async () => {
@@ -85,7 +85,7 @@ describe('useDriverCheckIn', () => {
   it('throws when the driver profile is missing', async () => {
     mockGetDriverId.mockImplementationOnce(() => null as never);
 
-    const { result } = renderHook(() => useDriverCheckIn());
+    const { result } = await renderHook(() => useDriverCheckIn());
 
     await waitFor(() => expect(mockGetDriverId).toHaveBeenCalled());
     await act(async () => {
@@ -119,7 +119,7 @@ describe('useDriverCheckIn', () => {
       status: 'waiting' as const,
     } as never));
 
-    const { result } = renderHook(() => useDriverCheckIn());
+    const { result } = await renderHook(() => useDriverCheckIn());
 
     await waitFor(() => expect(result.current.driverId).toBe('driver-1'));
 

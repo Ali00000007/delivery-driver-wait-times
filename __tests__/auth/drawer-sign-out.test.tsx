@@ -22,9 +22,6 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-router/drawer', () => ({
   Drawer: ({ drawerContent }: { drawerContent: (props: any) => React.ReactNode }) =>
     drawerContent({}),
-}));
-
-jest.mock('@react-navigation/drawer', () => ({
   DrawerContentScrollView: ({ children }: { children: React.ReactNode }) => {
     const { View } = require('react-native');
 
@@ -51,9 +48,9 @@ describe('Drawer sign out', () => {
   });
 
   it('signs out and redirects to the auth screen', async () => {
-    const { getByText } = render(<DrawerLayout />);
+    const { getByText } = await render(<DrawerLayout />);
 
-    fireEvent.press(getByText('Sign Out'));
+    await fireEvent.press(getByText('Sign Out'));
 
     await waitFor(() => {
       expect(mockSignOut).toHaveBeenCalled();

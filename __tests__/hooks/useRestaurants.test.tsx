@@ -39,7 +39,7 @@ describe('useRestaurants', () => {
       <RestaurantsProvider>{children}</RestaurantsProvider>
     );
 
-    const { result, rerender } = renderHook(() => useRestaurants(), { wrapper });
+    const { result, rerender } = await renderHook(() => useRestaurants(), { wrapper });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -51,12 +51,14 @@ describe('useRestaurants', () => {
     });
 
     mockLocation = { coords: { latitude: 51.5001, longitude: -0.1201 } };
-    rerender(undefined as never);
+    await rerender(undefined as never);
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(mockFetchRestaurantsFromOverpass).toHaveBeenCalledTimes(1);
 
-    await result.current.retry();
+    await act(async () => {
+      await result.current.retry();
+    });
     expect(mockFetchRestaurantsFromOverpass).toHaveBeenCalledTimes(2);
   });
 
@@ -68,7 +70,7 @@ describe('useRestaurants', () => {
       <RestaurantsProvider>{children}</RestaurantsProvider>
     );
 
-    const { result } = renderHook(() => useRestaurants(), { wrapper });
+    const { result } = await renderHook(() => useRestaurants(), { wrapper });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBe('network down');
@@ -79,7 +81,7 @@ describe('useRestaurants', () => {
       <RestaurantsProvider>{children}</RestaurantsProvider>
     );
 
-    const { result } = renderHook(() => useRestaurants(), { wrapper });
+    const { result } = await renderHook(() => useRestaurants(), { wrapper });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -94,7 +96,9 @@ describe('useRestaurants', () => {
       avgWaitMinutes: 22,
     });
 
-    await result.current.retry();
+    await act(async () => {
+      await result.current.retry();
+    });
     expect(mockFetchRestaurantsFromOverpass).toHaveBeenCalledTimes(0);
   });
 });

@@ -14,22 +14,22 @@ DeliveryApp is an Expo Router app for drivers. It uses Supabase for authenticati
 
 ## Tech Stack
 
-- Expo SDK 54
+- Expo SDK 58
 - Expo Router
-- React Native 0.81
+- React Native 0.88
 - Supabase
 - Express
 - Jest for tests
 
 ## Prerequisites
 
-- Node.js 18 or newer
+- Node.js 22.13 or newer
 - npm
 - A Supabase project
 
 ## Environment Variables
 
-Create a `.env` file in the project root with:
+Create a `.env.local` file in the project root with:
 
 ```bash
 EXPO_PUBLIC_SUPABASE_URL=your-supabase-url

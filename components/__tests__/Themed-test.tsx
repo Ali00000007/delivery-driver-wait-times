@@ -17,17 +17,17 @@ describe('Themed helpers', () => {
     mockUseColorScheme.mockReturnValue('light');
   });
 
-  it('uses prop colors when provided', () => {
+  it('uses prop colors when provided', async () => {
     expect(useThemeColor({ light: 'pink', dark: 'black' }, 'text')).toBe('pink');
   });
 
-  it('falls back to theme colors and switches with the color scheme', () => {
+  it('falls back to theme colors and switches with the color scheme', async () => {
     mockUseColorScheme.mockReturnValue('dark');
     expect(useThemeColor({}, 'background')).toBe(Colors.dark.background);
   });
 
-  it('renders themed text and views with the expected colors', () => {
-    const { getByText, getByTestId } = render(
+  it('renders themed text and views with the expected colors', async () => {
+    const { getByText, getByTestId } = await render(
       <View testID="themed-view">
         <Text testID="themed-text">Hello</Text>
       </View>
