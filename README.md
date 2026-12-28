@@ -1,102 +1,122 @@
-# DeliveryApp
+# Delivery Driver Wait Times
 
-DeliveryApp is an Expo Router app for drivers. It uses Supabase for authentication and driver/check-in data, shows nearby restaurants on a map, and can open navigation directions for a selected restaurant. The repo also includes a small Express proxy server for Overpass API requests.
+A mobile app that shows delivery drivers how busy a restaurant is **before** they accept an order.
+
+Drivers for apps like Deliveroo, Uber Eats and Just Eat are usually paid per delivery, so time spent waiting for food is unpaid. This app lets drivers check in when they arrive and check out when they leave. Those check-ins become live driver counts and average wait times that every other driver can see.
+
+I built it as my final year project for BSc Computer Science at the University of Portsmouth.
+
+## Screenshots
+
+| Nearby restaurants | Restaurant details | Current wait |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/restaurants.png" width="240" alt="List of nearby restaurants with drivers waiting and average wait" /> | <img src="docs/screenshots/restaurant-details.png" width="240" alt="Restaurant details with a chart of wait times by hour" /> | <img src="docs/screenshots/current-restaurant.png" width="240" alt="Timer for the current check-in" /> |
+
+*The wait times shown include test check-ins.*
 
 ## Features
 
-- Email/password sign-up and sign-in with Supabase Auth
-- Automatic driver profile creation after login
-- Location-aware restaurant discovery on a map
-- Restaurant markers with directions integration
-- Live check-in state and restaurant wait-time data
-- Restaurant analytics based on historical check-ins
-- Overpass proxy server for fetching OpenStreetMap restaurant data
+- **Map and list** of restaurants near the driver, from OpenStreetMap
+- **Check in and out**, with a timer for the current wait
+- **Live driver counts** that update when any driver checks in or out
+- **Wait times by hour**, so drivers can see when a restaurant is slow
+- **Directions** to a restaurant in Apple Maps or Google Maps
+- **Email sign-up and sign-in**
 
-## Tech Stack
+## How it works
 
-- Expo SDK 58
-- Expo Router
-- React Native 0.88
-- Supabase
-- Express
-- Jest for tests
+```mermaid
+flowchart LR
+    App["Mobile app<br/>React Native, Expo"]
+    DB[("Supabase<br/>Auth, PostgreSQL, Realtime")]
+    Proxy["Proxy server<br/>Node.js, Express"]
+    OSM["Overpass API servers<br/>OpenStreetMap"]
 
-## Prerequisites
-
-- Node.js 22.13 or newer
-- npm
-- A Supabase project
-
-## Environment Variables
-
-Create a `.env.local` file in the project root with:
-
-```bash
-EXPO_PUBLIC_SUPABASE_URL=your-supabase-url
-EXPO_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+    App <-->|"check-ins, live updates"| DB
+    App -->|"nearby restaurants"| Proxy
+    Proxy -->|"tries each server in turn"| OSM
 ```
 
-Optional:
+- **Live updates with a fallback.** The app subscribes to check-in changes through Supabase Realtime. It also refreshes every 10 seconds, because websockets can drop on a mobile connection.
+- **Failover for restaurant data.** Public Overpass servers are often busy. If one is overloaded or unreachable, the proxy tries the next of three.
+- **Sensible averages with little data.** The expected wait uses past check-ins from the same weekday and hour. If there are none, it falls back to that hour on any day, then to the restaurant's overall average.
+- **Fewer requests.** Restaurants are only fetched again once the driver has moved 500 metres.
 
-```bash
-EXPO_PUBLIC_SERVER_URL=http://localhost:3000
-```
+## Tech stack
 
-If `EXPO_PUBLIC_SERVER_URL` is not set, the app falls back to `http://localhost:3000` when running locally.
+- **App:** React Native 0.88, Expo SDK 58, Expo Router, TypeScript
+- **Backend:** Supabase (Auth, PostgreSQL, Realtime)
+- **Proxy:** Node.js, Express
+- **Testing:** Jest, React Native Testing Library
 
-## Setup
+## Running it
 
-1. Install dependencies:
+You need Node.js 22.13 or newer, a Supabase project and the Expo Go app.
 
-```bash
-npm install
-```
+1. Install the dependencies:
 
-2. Start the Overpass proxy server in one terminal:
+   ```bash
+   npm install
+   ```
 
-```bash
-node server/server.js
-```
+2. Create a `.env.local` file in the project folder:
 
-3. Start the Expo app in another terminal:
+   ```bash
+   EXPO_PUBLIC_SUPABASE_URL=your-supabase-url
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=your-supabase-publishable-key
+   ```
 
-```bash
-npm run start
-```
+3. Start the proxy server:
 
-You can also run platform-specific targets with:
+   ```bash
+   node server/server.js
+   ```
 
-- `npm run android`
-- `npm run ios`
-- `npm run web`
+4. In a second terminal, start the app and scan the QR code with a phone on the same Wi-Fi:
 
-## Testing
+   ```bash
+   npx expo start
+   ```
 
-Run the test suite with:
+The app finds the proxy on the same computer. To use one hosted elsewhere, set `EXPO_PUBLIC_SERVER_URL`.
+
+### Database
+
+The app expects these in Supabase:
+
+| Name | Type | Columns used |
+| --- | --- | --- |
+| `drivers` | table | `id`, `user_id`, `name` |
+| `check_ins` | table | `id`, `driver_id`, `restaurant_id`, `restaurant_name`, `restaurant_lat`, `restaurant_lon`, `check_in_time`, `check_out_time`, `status` |
+| `restaurant_waiting_stats` | view | `restaurant_id`, `waiting_count` |
+| `restaurant_avg_wait_times` | view | `restaurant_id`, `avg_wait_minutes` |
+
+For instant updates, turn on Realtime for `check_ins`. Without it, counts still refresh every 10 seconds.
+
+## Tests
 
 ```bash
 npm test
-```
-
-Other useful checks:
-
-```bash
 npm run typecheck
-npm run test:coverage
 ```
 
-## Project Structure
+The 56 tests cover sign-in and sign-up, check-in, live updates, wait-time calculations, restaurant data and proxy failover.
 
-- `app/` Expo Router screens and layouts
-- `components/` shared UI components
-- `hooks/` data and state hooks
-- `lib/` API clients, services, and utilities
-- `provider/` auth and location context providers
-- `server/` Express Overpass proxy
-- `__tests__/` unit and component tests
+## Project structure
 
-## Notes
+```
+app/          Screens and navigation
+components/   Shared UI
+hooks/        Check-in, restaurant and live update logic
+lib/          Supabase client, data services and calculations
+provider/     Sign-in and location state
+server/       Overpass proxy
+__tests__/    Tests
+```
 
-- The app expects Supabase tables and views used by the services in `lib/services`.
-- Restaurant data is fetched from OpenStreetMap via Overpass, then enriched with Supabase stats.
-- The app uses secure session storage through `expo-secure-store`.
+## Limitations and next steps
+
+- Wait times depend on drivers checking in and out, so restaurants with few check-ins have less reliable averages.
+- The search covers places tagged as restaurants in OpenStreetMap, so it misses fast food outlets and cafes.
+- Checking in and out could happen automatically, using the driver's location.
+- The database schema should be added to the repo as migrations.
