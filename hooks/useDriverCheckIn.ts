@@ -1,3 +1,4 @@
+import { useCheckInUpdates } from "@/hooks/useCheckInUpdates";
 import {
     loadCurrentCheckIn as fetchCurrentCheckIn,
     getDriverId as fetchDriverId,
@@ -8,8 +9,7 @@ import {
     createCheckIn as createCheckInAPI,
     type Restaurant,
 } from "@/lib/services/restaurantService";
-import { supabase } from "@/lib/supabase";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface UseDriverCheckInReturn {
   driverId: string | null;
@@ -46,38 +46,13 @@ export const useDriverCheckIn = (): UseDriverCheckInReturn => {
     initDriver();
   }, []);
 
-  // Set up realtime subscriptions
-  useEffect(() => {
+  // Keep the check-in in sync across screens and devices.
+  const syncCheckIn = useCallback(async () => {
     if (!driverId) return;
-
-    const refreshStats = async () => {
-      const checkIn = await fetchCurrentCheckIn(driverId);
-      setCurrentCheckIn(checkIn);
-    };
-
-    const channel = supabase
-      .channel(`check-ins-realtime-${driverId ?? "guest"}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "check_ins",
-        },
-        refreshStats
-      )
-      .subscribe();
-
-    // Fallback polling for mobile clients where websocket realtime can be unreliable.
-    const pollId = setInterval(() => {
-      refreshStats();
-    }, 5000);
-
-    return () => {
-      clearInterval(pollId);
-      supabase.removeChannel(channel);
-    };
+    setCurrentCheckIn(await fetchCurrentCheckIn(driverId));
   }, [driverId]);
+
+  useCheckInUpdates(syncCheckIn, driverId !== null);
 
   const checkIn = async (restaurant: Restaurant) => {
     if (!driverId) {
