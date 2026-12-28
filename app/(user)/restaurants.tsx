@@ -158,10 +158,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 10,
+    backgroundColor: "#F4F7FB",
   },
   title: {
     fontSize: 20,
     fontWeight: "bold",
+    color: "#102A43",
     marginBottom: 10,
   },
 });

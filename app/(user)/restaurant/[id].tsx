@@ -1,6 +1,8 @@
 import { HourlyWaitChart } from "@/components/restaurant/HourlyWaitChart";
+import { useCheckInUpdates } from "@/hooks/useCheckInUpdates";
 import {
     fetchRestaurantDetailAnalytics,
+    fetchRestaurantStats,
     type RestaurantDetailAnalytics,
 } from "@/lib/services/restaurantService";
 import { useLocalSearchParams } from "expo-router";
@@ -61,6 +63,16 @@ export default function RestaurantDetailsScreen() {
     loadAnalytics();
   }, [loadAnalytics]);
 
+  const refreshLiveStats = useCallback(async () => {
+    const stats = (await fetchRestaurantStats([restaurantId]))[restaurantId];
+
+    if (stats) {
+      setAnalytics((prev) => ({ ...prev, ...stats }));
+    }
+  }, [restaurantId]);
+
+  useCheckInUpdates(refreshLiveStats, !loading && !error);
+
   const currentHour = new Date().getHours();
   const historicalBasisLabel =
     analytics.currentHourHistoricalBasis === "sameWeekday"
@@ -93,7 +105,7 @@ export default function RestaurantDetailsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <Text style={styles.name}>{restaurantName}</Text>
 
       <View style={styles.metricsRow}>
@@ -127,9 +139,11 @@ export default function RestaurantDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: "#F4F7FB",
+  },
   container: {
     padding: 16,
-    backgroundColor: "#F4F7FB",
   },
   centeredState: {
     flex: 1,

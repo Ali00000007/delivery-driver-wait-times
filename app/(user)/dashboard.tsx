@@ -78,6 +78,7 @@ export default function Dashboard() {
     <View style={{ flex: 1 }}>
       <MapView
         ref={mapRef}
+        userInterfaceStyle="light"
         style={{ flex: 1 }}
         initialRegion={{
           latitude: location.coords.latitude,

@@ -47,7 +47,7 @@ async function tryOverpassRequest(query, serverIndex = 0) {
       // Handle HTML or error responses (server might be busy)
       const text = await response.text();
       
-      if (text.includes('runtime error') || text.includes('timeout') || text.includes('too busy')) {
+      if (response.status === 429 || response.status >= 500 || text.includes('runtime error') || text.includes('timeout') || text.includes('too busy')) {
         console.log('⚠️ Server busy, trying next server...');
         return { success: false, retry: true };
       }
@@ -108,24 +108,28 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-const server = app.listen(PORT, () => {
-  console.log(`Overpass proxy server running on port ${PORT}`);
-});
+if (require.main === module) {
+  const server = app.listen(PORT, () => {
+    console.log(`Overpass proxy server running on port ${PORT}`);
+  });
 
-// Handle errors
-server.on('error', (err) => {
-  console.error('Server error:', err);
-  process.exit(1);
-});
+  // Handle errors
+  server.on('error', (err) => {
+    console.error('Server error:', err);
+    process.exit(1);
+  });
 
-// Handle uncaught exceptions
-process.on('uncaughtException', (err) => {
-  console.error('Uncaught Exception:', err);
-  process.exit(1);
-});
+  // Handle uncaught exceptions
+  process.on('uncaughtException', (err) => {
+    console.error('Uncaught Exception:', err);
+    process.exit(1);
+  });
 
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (reason, promise) => {
-  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
-  process.exit(1);
-});
+  // Handle unhandled promise rejections
+  process.on('unhandledRejection', (reason, promise) => {
+    console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+    process.exit(1);
+  });
+}
+
+module.exports = { app, tryOverpassRequest };

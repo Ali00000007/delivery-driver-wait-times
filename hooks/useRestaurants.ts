@@ -1,3 +1,4 @@
+import { useCheckInUpdates } from "@/hooks/useCheckInUpdates";
 import {
     fetchRestaurantsFromOverpass,
     fetchRestaurantStats,
@@ -130,6 +131,19 @@ export const RestaurantsProvider = ({ children }: { children: React.ReactNode })
   const setRestaurantStats = useCallback((nextStats: RestaurantStats) => {
     updateStore({ restaurantStats: nextStats });
   }, [updateStore]);
+
+  // Keep driver counts and average waits live while restaurants are loaded.
+  const refreshStats = useCallback(async () => {
+    const ids = store.restaurants.map((restaurant) => restaurant.id);
+    const stats = await fetchRestaurantStats(ids);
+
+    // An empty result means the request failed, so keep showing the last known stats.
+    if (Object.keys(stats).length > 0) {
+      updateStore({ restaurantStats: stats });
+    }
+  }, [store.restaurants, updateStore]);
+
+  useCheckInUpdates(refreshStats, store.restaurants.length > 0);
 
   const value = useMemo<RestaurantsContextType>(() => {
     const restaurantIds = store.restaurants.map((restaurant) => restaurant.id);

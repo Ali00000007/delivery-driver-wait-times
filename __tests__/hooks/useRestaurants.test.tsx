@@ -16,6 +16,16 @@ jest.mock('@/lib/services/restaurantService', () => ({
   fetchRestaurantStats: (...args: any[]) => mockFetchRestaurantStats(...args),
 }));
 
+let mockNotifyCheckIn: () => void = () => {};
+const mockUpdatesEnabled = jest.fn();
+
+jest.mock('@/hooks/useCheckInUpdates', () => ({
+  useCheckInUpdates: (onUpdate: () => void, enabled: boolean) => {
+    mockNotifyCheckIn = onUpdate;
+    mockUpdatesEnabled(enabled);
+  },
+}));
+
 import { RestaurantsProvider, useRestaurants } from '@/hooks/useRestaurants';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import React from 'react';
@@ -60,6 +70,30 @@ describe('useRestaurants', () => {
       await result.current.retry();
     });
     expect(mockFetchRestaurantsFromOverpass).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes driver counts when another driver checks in, and keeps them if a refresh fails', async () => {
+    mockLocation = { coords: { latitude: 51.5, longitude: -0.12 } };
+    mockFetchRestaurantsFromOverpass.mockResolvedValue([
+      { id: 1, name: 'Test Cafe', latitude: 51.5, longitude: -0.12 },
+    ]);
+    mockFetchRestaurantStats.mockResolvedValueOnce({ 1: { waitingCount: 0, avgWaitMinutes: 30 } });
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <RestaurantsProvider>{children}</RestaurantsProvider>
+    );
+    const { result } = await renderHook(() => useRestaurants(), { wrapper });
+
+    await waitFor(() => expect(result.current.restaurantStats[1]?.waitingCount).toBe(0));
+    expect(mockUpdatesEnabled).toHaveBeenLastCalledWith(true);
+
+    mockFetchRestaurantStats.mockResolvedValueOnce({ 1: { waitingCount: 1, avgWaitMinutes: 30 } });
+    await act(async () => mockNotifyCheckIn());
+    expect(result.current.restaurantStats[1].waitingCount).toBe(1);
+
+    mockFetchRestaurantStats.mockResolvedValueOnce({});
+    await act(async () => mockNotifyCheckIn());
+    expect(result.current.restaurantStats[1].waitingCount).toBe(1);
   });
 
   it('surfaces fetch errors', async () => {

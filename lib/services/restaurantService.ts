@@ -136,16 +136,20 @@ export const fetchRestaurantStats = async (
 
   try {
     // Fetch waiting counts
-    const { data: waitingData } = await supabase
+    const { data: waitingData, error: waitingError } = await supabase
       .from("restaurant_waiting_stats")
       .select("*")
       .in("restaurant_id", restaurantIds);
 
     // Fetch average wait times
-    const { data: avgData } = await supabase
+    const { data: avgData, error: avgError } = await supabase
       .from("restaurant_avg_wait_times")
       .select("*")
       .in("restaurant_id", restaurantIds);
+
+    if (waitingError || avgError) {
+      throw waitingError || avgError;
+    }
 
     const stats: RestaurantStats = {};
     restaurantIds.forEach((id) => {
